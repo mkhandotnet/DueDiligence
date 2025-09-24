@@ -1,4 +1,6 @@
 ﻿// See https://aka.ms/new-console-template for more information
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Spectre.Console;
 
 // Console.WriteLine("Ticker Symbol?>");
@@ -14,24 +16,30 @@ using Spectre.Console;
 //  AnsiConsole.Markup("[red]This is red[/]");
 //   AnsiConsole.MarkupLine(" Normal text [green]Green text[/] [bold blue]Bold Blue[/]");
 
+string averagePriceOfStock = "";
+string ffoPerUnitForQuarter = "";
+string currentAnnualDistribution = "";
+string navPerUnitForThisQuarter = ""; 
 
 string tickerName = "NWH.UN";
 string year = "2025";
- string quarter = "2";
-
+string quarter = "3";
+string filePath = CreateFolderAndFile(tickerName, year, quarter);
+ 
 Console.WriteLine("Average price of the stock for the quarter?");
-string averagePriceOfStock = Console.ReadLine();
+ averagePriceOfStock = Console.ReadLine();
 
 Console.WriteLine("FFO Per unit of the quarter??");
-string ffoPerUnitForQuarter = Console.ReadLine();
+ffoPerUnitForQuarter = Console.ReadLine();
 
 
 Console.WriteLine("Current Annual Distribution???");
-string currentAnnualDistribution = Console.ReadLine();
+currentAnnualDistribution = Console.ReadLine();
 
 
 Console.WriteLine("Nav per unit for this quarter");
-string navPerUnitForThisQuarter = Console.ReadLine();
+navPerUnitForThisQuarter = Console.ReadLine();
+
 double navApproach = (1 - (Convert.ToDouble(averagePriceOfStock) / Convert.ToDouble(navPerUnitForThisQuarter))) * 100;
 
 // Console.WriteLine("AFFO per unit of the quarter?");
@@ -39,12 +47,11 @@ double navApproach = (1 - (Convert.ToDouble(averagePriceOfStock) / Convert.ToDou
 
 List<FFOPerUnitDisplay> display = FFOPerUnitArrayCalc();
 
-
-
 PrintFFOPerUnitOutcome(display);
+CalculateAndPrintExpectedPriceClosestToWhichCase(display);
 PrintNAVApproach(navApproach);
-
-
+SerializeFFOPerUnitDisplayList(new ToJsonSave(){FFOPerUnitDisplay = display}, filePath);
+ 
 
 void PrintNAVApproach(double navApproach)
 {
@@ -74,8 +81,7 @@ void PrintNAVApproach(double navApproach)
 
 void PrintFFOPerUnitOutcome( List<FFOPerUnitDisplay> display)
 {
-    double ExpectedPrice = display.Sum(x => x.Calculation);
-
+ 
 var table = new Table();
 table.AddColumn("Notes");
 table.AddColumn("FFO Per Unit");
@@ -127,12 +133,13 @@ footer.AddColumn("Value");
 
 AnsiConsole.Write(footer);
 
-CalculateVariance(display, expectedPriceSum);
+//CalculateAndPrintExpectedPriceClosestToWhichCase(display);
 //----
 }
 
-void CalculateVariance(List<FFOPerUnitDisplay> display, double expectedPriceSum)
+void CalculateAndPrintExpectedPriceClosestToWhichCase(List<FFOPerUnitDisplay> display)
 {
+    double expectedPriceSum = display.Sum(x => x.Calculation);
     double? leastVar = null;
     int? leastVarIndex = null;
 
@@ -228,11 +235,61 @@ List<FFOPerUnitDisplay> FFOPerUnitArrayCalc()
 }
 
 
+string CreateFolderAndFile(string ticker, string year, string quarter)
+{
+    // Build paths
+    string basePath = Directory.GetCurrentDirectory(); // or wherever you want
+    string tickerPath = Path.Combine(basePath, ticker);
+    string yearPath = Path.Combine(tickerPath, year.ToString());
+    string filePath = Path.Combine(yearPath, quarter + ".json");
+
+    // Ensure folder structure exists
+    Directory.CreateDirectory(yearPath); // Creates ticker + year folders if missing
+
+    // Ensure file exists
+    if (!File.Exists(filePath))
+    {
+        File.WriteAllText(filePath, "{}"); // create with empty JSON object
+        Console.WriteLine($"Created: {filePath}");
+    }
+    else
+    {
+        Console.WriteLine($"File already exists: {filePath}");
+    }
+    return filePath;
+}
+
+void SerializeFFOPerUnitDisplayList(ToJsonSave toSave, string filePath)
+{
+    string json = JsonSerializer.Serialize(toSave, new JsonSerializerOptions
+    {
+        WriteIndented = true // pretty-print for readability
+    });
+
+    // Save to file
+    File.WriteAllText(filePath, json);
+
+
+}
+
+List<FFOPerUnitDisplay> DeserializeFFOPerUnitDisplayList(string filePath)
+{
+    // Read JSON from file
+string json = File.ReadAllText(filePath);
+
+// Deserialize into a List
+return JsonSerializer.Deserialize<List<FFOPerUnitDisplay>>(json);
+
+ 
+}
 
 
 
-
-
+public class ToJsonSave()
+{
+    public List<FFOPerUnitDisplay> FFOPerUnitDisplay { get; set; }
+    public double ExpectedPrice => FFOPerUnitDisplay.Sum(x => x.Calculation);
+}
 
 public class FFOPerUnitDisplay()
 {
@@ -245,7 +302,8 @@ public class FFOPerUnitDisplay()
 
     public double CurrentAnnualDistribution { get; set; }
     public double DividendYield => CurrentAnnualDistribution / ImpliedPrice * 100;
-    public double PayoutRatioFFO => (CurrentAnnualDistribution / (FFOPerUnit))  * 100;
+    public double PayoutRatioFFO => (CurrentAnnualDistribution / (FFOPerUnit)) * 100;
 
 
 } 
+
