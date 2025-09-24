@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "52VfC96Go7k=",
+  "success": true,
+  "projectFilePath": "C:\\MKWorkSpace\\DueDiligenceCalculator2\\MyConsoleApp\\MyConsoleApp.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\mkhan\\.nuget\\packages\\spectre.console\\0.51.1\\spectre.console.0.51.1.nupkg.sha512"
+  ],
+  "logs": []
+}
